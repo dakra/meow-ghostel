@@ -2044,6 +2044,66 @@ Without the override C-n resolves to a PTY sender = shell history."
      (meow-next nil)                    ; would land on line-three
      (should (= 2 (line-number-at-pos))))))
 
+(ert-deftest meow-ghostel-test-meow-next-keeps-goal-column ()
+  "Successive `meow-next' calls keep the goal column across a short line."
+  (meow-ghostel-test--with-meow-buffer
+   (insert "long-line-xxxxxxx\nab\nlong-line-yyyyyyy\n> ")
+   (setq-local ghostel--term-rows 4)
+   (setq-local ghostel--cursor-pos '(2 . 3))
+   (setq-local ghostel--cursor-char-pos (point-max))
+   (meow--switch-state 'normal)
+   (goto-char (point-min))
+   (move-to-column 12)
+   (let ((this-command nil)
+         (last-command nil))
+     (meow-next nil)
+     (should (= 2 (current-column)))
+     (setq last-command this-command)
+     (meow-next nil))
+   (should (= 3 (line-number-at-pos)))
+   (should (= 12 (current-column)))))
+
+(ert-deftest meow-ghostel-test-next-line-stops-at-buffer-end ()
+  "Moving past the last line stops there without signaling."
+  (meow-ghostel-test--with-meow-buffer
+   (insert "line-one\nline-two")
+   (setq-local ghostel--term-rows 2)
+   (setq-local ghostel--cursor-pos '(8 . 1))
+   (setq-local ghostel--cursor-char-pos (point-max))
+   (goto-char (point-min))
+   (meow-ghostel-next-line 5)
+   (should (= 2 (line-number-at-pos)))
+   (meow-ghostel-next-line 1)
+   (should (= 2 (line-number-at-pos)))))
+
+(ert-deftest meow-ghostel-test-next-line-count-defaults-to-one ()
+  "Called from Lisp without COUNT, the command moves one line."
+  (meow-ghostel-test--with-meow-buffer
+   (insert "line-one\nline-two\nline-three")
+   (setq-local ghostel--term-rows 3)
+   (setq-local ghostel--cursor-pos '(10 . 2))
+   (setq-local ghostel--cursor-char-pos (point-max))
+   (goto-char (point-min))
+   (meow-ghostel-next-line)
+   (should (= 2 (line-number-at-pos)))
+   (setq-local ghostel--input-mode 'emacs)
+   (meow-ghostel-next-line)
+   (should (= 3 (line-number-at-pos)))))
+
+(ert-deftest meow-ghostel-test-next-line-inactive-is-vanilla ()
+  "Outside semi-char the command moves like `next-line': below the cursor
+row, and signaling `end-of-buffer' on the last line."
+  (meow-ghostel-test--with-meow-buffer
+   (insert "line-one\nline-two\nline-three")
+   (setq-local ghostel--term-rows 3)
+   (setq-local ghostel--cursor-pos '(0 . 0))
+   (setq-local ghostel--cursor-char-pos (point-min))
+   (setq-local ghostel--input-mode 'emacs)
+   (goto-char (point-min))
+   (meow-ghostel-next-line 2)
+   (should (= 3 (line-number-at-pos)))
+   (should-error (meow-ghostel-next-line 1) :type 'end-of-buffer)))
+
 (ert-deftest meow-ghostel-test-meow-left-right-move-point-without-pty ()
   "`meow-left' / `meow-right' are pure point motion; zero PTY traffic."
   (meow-ghostel-test--with-input-fixture "$ " "hello"

@@ -64,6 +64,13 @@ output — so the shell/REPL itself proves the edit landed.
 - `matrix/meow-line-mode.json` — line mode under an app that draws a grey suggestion
   after the input, on zsh: a selection into the suggestion, kill-word at the input end,
   `x s` and `x c` edit only the input, leaving the read-only prompt and suggestion.
+- `matrix/meow-next-line.json` — `j` (`meow-ghostel-next-line`) in a live buffer, on
+  zsh, over output lines of different lengths: one line per press, with the column
+  clamped on the short line; past the terminal cursor's row in semi-char mode point stops
+  on that row, also with a count and when that row is the last buffer line, leaving the
+  input line and the shell untouched and signalling nothing; in copy and Emacs mode `j`
+  moves like a plain line move, past the cursor's row. `j j` and `j k` keep the goal
+  column across the short line, also with `line-move-visual` nil, as `C-n` does.
 
 ## Running (elate 0.11.0+)
 
@@ -85,6 +92,7 @@ elate run --keep-going --format json test/elate/matrix/meow-readonly.json
 elate run --keep-going --format json test/elate/matrix/meow-repaint-zsh.json
 elate run --keep-going --format json test/elate/matrix/meow-tracking.json
 elate run --keep-going --format json test/elate/matrix/meow-line-mode.json
+elate run --keep-going --format json test/elate/matrix/meow-next-line.json
 for s in bash zsh fish nu; do
   elate run --keep-going --format json test/elate/matrix/meow-boundary-$s-ghostel.json; done
 ```
@@ -114,6 +122,9 @@ non-gating).
 - `meow-keypad` runs a **blocking `read-key` loop**, which stalls elate's
   emacsclient stepping — the keypad group therefore sends `<escape> SPC <escape>`
   as ONE `keys` chunk so the loop consumes its own exit.
+- Each semantic `keys` step runs as its own keyboard macro, which starts with
+  `last-command` nil, so a step can't see the previous step's command. Steps that depend
+  on `last-command` (the goal column of successive line moves) use `"delivery": "raw"`.
 - Repeated `meow-back-word` REPLACES the selection (it does not expand), so
   "kill two words" is two successive `b s` kills.
 - The boundary suites' autosuggestion cells are the load-bearing ones: the

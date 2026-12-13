@@ -1,0 +1,506 @@
+{
+  "name": "meow-ghostel-next-line",
+  "comment": "j in a live ghostel buffer, run as meow-ghostel-next-line through meow keyboard-macro dispatch. Output lines of different lengths above the prompt: j steps one line at a time. Past the terminal cursor row in semi-char mode point is clamped to that row without touching the input line or signalling an error, also with a count and when the cursor row is the last buffer line. In copy and Emacs mode j moves like a plain buffer line move. Driven on zsh.",
+  "session": {
+    "ui": "tty",
+    "size": "100x30",
+    "config": "minimal",
+    "eval": [
+      "(load \"/Users/daniel/src/dakra/meow-ghostel/test/elate/lib/meow-ghostel-setup.el\")",
+      "(setq ghostel-shell \"/bin/zsh\")"
+    ],
+    "env": {
+      "ELATE_MEOW_DIR": "/Users/daniel/.cache/meow",
+      "ELATE_GHOSTEL_DIR": "/Users/daniel/.emacs.d/lib/ghostel"
+    }
+  },
+  "steps": [
+    {
+      "eval": "(progn (defun nl--ln () (line-number-at-pos (point) t)) (defun nl--cl () (line-number-at-pos ghostel--cursor-char-pos t)) (defun nl--text () (buffer-substring-no-properties (line-beginning-position) (line-end-position))) (defun nl--want (tag got want) (unless (equal got want) (error \"%s: got %S want %S\" tag got want))))"
+    },
+    {
+      "eval": "(ghostel)"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 1.0,
+      "timeout": 15.0
+    },
+    {
+      "group": "prompt",
+      "comment": "short prompt"
+    },
+    {
+      "type": "PROMPT='> '; RPROMPT=''"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "type": "clear"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "type": "printf 'LA%050d\\nsb\\nLC%050d\\n' 0 0"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^LC0+$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "group": "down-steps",
+      "comment": "k k k from the prompt reach the first long line; j then moves exactly one line per press: short line (column clamped), second long line, cursor row"
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "eval": "(nl--want \"STATE\" (meow-normal-mode-p) t)"
+    },
+    {
+      "eval": "(nl--want \"MODE\" ghostel--input-mode 'semi-char)"
+    },
+    {
+      "eval": "(setq nl--m (with-current-buffer \"*Messages*\" (point-max)))"
+    },
+    {
+      "keys": "k k k"
+    },
+    {
+      "eval": "(nl--want \"AT-LA\" (string-prefix-p \"LA\" (nl--text)) t)"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (move-to-column 30))"
+    },
+    {
+      "eval": "(nl--want \"COL30\" (current-column) 30)"
+    },
+    {
+      "eval": "(setq nl--l (nl--ln))"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "eval": "(nl--want \"SB\" (list (- (nl--ln) nl--l) (string-prefix-p \"sb\" (nl--text)) (current-column)) '(1 t 2))"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "eval": "(nl--want \"LC\" (list (- (nl--ln) nl--l) (string-prefix-p \"LC\" (nl--text))) '(2 t))"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "eval": "(nl--want \"CURSOR-ROW\" (list (- (nl--ln) nl--l) (nl--ln) (nl--cl)) (list 3 (nl--cl) (nl--cl)))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "group": "goal-column",
+      "comment": "a column set on the first long line survives the short line, as with C-n: j j lands on the second long line at that column, j k returns to it, and j j keeps it with line-move-visual nil. The keys go in as raw keystrokes: each semantic keys step is its own keyboard macro, which starts with last-command nil and so resets the goal column"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (goto-char ghostel--cursor-char-pos) (re-search-backward \"^LA\") (move-to-column 30) (setq last-command nil))"
+    },
+    {
+      "keys": "j",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "keys": "j",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "eval": "(nl--want \"LC-GOAL\" (list (string-prefix-p \"LC\" (nl--text)) (current-column)) '(t 30))"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (goto-char ghostel--cursor-char-pos) (re-search-backward \"^LA\") (move-to-column 30) (setq last-command nil))"
+    },
+    {
+      "keys": "j",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "keys": "k",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "eval": "(nl--want \"LA-GOAL-JK\" (list (string-prefix-p \"LA\" (nl--text)) (current-column)) '(t 30))"
+    },
+    {
+      "eval": "(setq-local line-move-visual nil)"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (goto-char ghostel--cursor-char-pos) (re-search-backward \"^LA\") (move-to-column 30) (setq last-command nil))"
+    },
+    {
+      "keys": "j",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "keys": "j",
+      "delivery": "raw"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.3,
+      "timeout": 5.0
+    },
+    {
+      "eval": "(nl--want \"LC-GOAL-LOGICAL\" (list (string-prefix-p \"LC\" (nl--text)) (current-column)) '(t 30))"
+    },
+    {
+      "eval": "(kill-local-variable 'line-move-visual)"
+    },
+    {
+      "group": "clamp",
+      "comment": "input typed at the prompt, then j past the cursor row from above: point ends on the cursor row, the input line and terminal cursor are untouched, still normal state, no buffer-edge messages"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "keys": "a"
+    },
+    {
+      "type": "xyz"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "eval": "(setq nl--txt (nl--text) nl--cur ghostel--cursor-char-pos)"
+    },
+    {
+      "eval": "(nl--want \"TXT\" (string-prefix-p \"> xyz\" nl--txt) t)"
+    },
+    {
+      "eval": "(setq nl--m (with-current-buffer \"*Messages*\" (point-max)))"
+    },
+    {
+      "keys": "k k k"
+    },
+    {
+      "eval": "(nl--want \"AT-LA\" (string-prefix-p \"LA\" (nl--text)) t)"
+    },
+    {
+      "keys": "j j j j j j j j"
+    },
+    {
+      "eval": "(nl--want \"ROW\" (list (nl--ln) (nl--cl)) (list (nl--cl) (nl--cl)))"
+    },
+    {
+      "eval": "(nl--want \"STATE\" (list (meow-normal-mode-p) ghostel--input-mode) '(t semi-char))"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "eval": "(nl--want \"INPUT\" (list (nl--text) ghostel--cursor-char-pos) (list nl--txt nl--cur))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "keys": "k k k"
+    },
+    {
+      "keys": "SPC 2 j"
+    },
+    {
+      "eval": "(nl--want \"COUNT-2\" (string-prefix-p \"LC\" (nl--text)) t)"
+    },
+    {
+      "keys": "k k"
+    },
+    {
+      "keys": "SPC 9 j"
+    },
+    {
+      "eval": "(nl--want \"COUNT-ROW\" (list (nl--ln) (nl--cl)) (list (nl--cl) (nl--cl)))"
+    },
+    {
+      "eval": "(nl--want \"COUNT-INPUT\" (list (nl--text) ghostel--cursor-char-pos) (list nl--txt nl--cur))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "group": "cursor-row",
+      "comment": "j on the cursor row leaves point where it is"
+    },
+    {
+      "eval": "(setq nl--pt (point))"
+    },
+    {
+      "keys": "j j"
+    },
+    {
+      "eval": "(nl--want \"STAY\" (list (point) (meow-normal-mode-p)) (list nl--pt t))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "group": "last-line",
+      "comment": "cursor row on the last buffer line (screen full): j leaves point and signals nothing"
+    },
+    {
+      "keys": "a"
+    },
+    {
+      "keys": "DEL DEL DEL"
+    },
+    {
+      "type": "seq 1 60"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^60$",
+      "timeout": 10.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.8,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "eval": "(nl--want \"LAST\" (save-excursion (goto-char ghostel--cursor-char-pos) (<= (1- (point-max)) (line-end-position))) t)"
+    },
+    {
+      "eval": "(nl--want \"ON-CURSOR\" (= (nl--ln) (nl--cl)) t)"
+    },
+    {
+      "eval": "(setq nl--pt (point))"
+    },
+    {
+      "eval": "(setq nl--m (with-current-buffer \"*Messages*\" (point-max)))"
+    },
+    {
+      "keys": "j j j"
+    },
+    {
+      "eval": "(nl--want \"STAY\" (list (point) (meow-normal-mode-p)) (list nl--pt t))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "group": "copy-mode",
+      "comment": "copy mode: j is a plain line move that is not clamped to the cursor row"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "clear"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "type": "printf 'LA%050d\\nsb\\nLC%050d\\n' 0 0"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^LC0+$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5
+    },
+    {
+      "keys": "<escape> C-c C-t"
+    },
+    {
+      "eval": "(nl--want \"MODE\" (list ghostel--input-mode (meow-normal-mode-p)) '(copy t))"
+    },
+    {
+      "eval": "(setq nl--m (with-current-buffer \"*Messages*\" (point-max)))"
+    },
+    {
+      "keys": "k k k"
+    },
+    {
+      "eval": "(nl--want \"AT-LA\" (string-prefix-p \"LA\" (nl--text)) t)"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (move-to-column 30))"
+    },
+    {
+      "eval": "(setq nl--l (nl--ln))"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "eval": "(nl--want \"SB\" (list (- (nl--ln) nl--l) (string-prefix-p \"sb\" (nl--text))) '(1 t))"
+    },
+    {
+      "keys": "j j"
+    },
+    {
+      "eval": "(nl--want \"CURSOR-ROW\" (= (nl--ln) (nl--cl)) t)"
+    },
+    {
+      "keys": "j j"
+    },
+    {
+      "eval": "(nl--want \"BELOW\" (- (nl--ln) (nl--cl)) 2)"
+    },
+    {
+      "eval": "(nl--want \"MODE\" (list ghostel--input-mode (meow-normal-mode-p)) '(copy t))"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "keys": "SPC 3 k"
+    },
+    {
+      "eval": "(nl--want \"COUNT-UP\" (- (nl--cl) (nl--ln)) 1)"
+    },
+    {
+      "keys": "SPC 5 j"
+    },
+    {
+      "eval": "(nl--want \"COUNT-DOWN\" (- (nl--ln) (nl--cl)) 4)"
+    },
+    {
+      "group": "copy-goal-column",
+      "comment": "copy mode: plain C-n keeps the goal column across the short line"
+    },
+    {
+      "keys": "k k k k k k k k k k"
+    },
+    {
+      "eval": "(progn (goto-char ghostel--cursor-char-pos) (re-search-backward \"^LA\"))"
+    },
+    {
+      "eval": "(progn (beginning-of-line) (move-to-column 30))"
+    },
+    {
+      "keys": "C-n C-n"
+    },
+    {
+      "eval": "(nl--want \"LC-CN\" (list (string-prefix-p \"LC\" (nl--text)) (current-column)) '(t 30))"
+    },
+    {
+      "group": "emacs-mode",
+      "comment": "Emacs mode: j moves like a normal buffer line move"
+    },
+    {
+      "eval": "(progn (when (memq ghostel--input-mode '(copy emacs)) (ghostel-readonly-exit)) (meow--switch-state 'insert))"
+    },
+    {
+      "keys": "<escape> C-c C-e"
+    },
+    {
+      "eval": "(nl--want \"MODE\" ghostel--input-mode 'emacs)"
+    },
+    {
+      "eval": "(setq nl--m (with-current-buffer \"*Messages*\" (point-max)))"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (goto-char ghostel--cursor-char-pos) (re-search-backward \"^LA\") (beginning-of-line) (move-to-column 30))"
+    },
+    {
+      "eval": "(setq nl--l (nl--ln))"
+    },
+    {
+      "keys": "j"
+    },
+    {
+      "eval": "(nl--want \"SB\" (list (- (nl--ln) nl--l) (string-prefix-p \"sb\" (nl--text))) '(1 t))"
+    },
+    {
+      "keys": "j j j j"
+    },
+    {
+      "eval": "(nl--want \"BELOW\" (> (nl--ln) (nl--cl)) t)"
+    },
+    {
+      "eval": "(let ((s (with-current-buffer \"*Messages*\" (buffer-substring-no-properties (min nl--m (point-max)) (point-max))))) (when (string-match-p \"End of buffer\\\\|Beginning of buffer\" s) (error \"MESSAGES %s\" s)))"
+    },
+    {
+      "group": "done",
+      "comment": "back to the prompt"
+    },
+    {
+      "eval": "(progn (when (memq ghostel--input-mode '(copy emacs)) (ghostel-readonly-exit)) (meow--switch-state 'insert))"
+    }
+  ]
+}

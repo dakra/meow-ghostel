@@ -57,8 +57,6 @@
 (require 'meow)
 (require 'ghostel)
 
-(declare-function ghostel--alt-screen-p "ghostel-module")
-
 (defvar meow-ghostel-mode)
 
 
@@ -176,7 +174,7 @@ and `ghostel--line-input-end', so meow's commands apply directly."
 (defun meow-ghostel--reset-cursor-point ()
   "Move Emacs point to the terminal cursor."
   (cond
-   (ghostel--cursor-char-pos (goto-char ghostel--cursor-char-pos))
+   ((ghostel-cursor-point) (goto-char (ghostel-cursor-point)))
    ((and ghostel--term ghostel--term-rows ghostel--cursor-pos)
     (goto-char (point-min))
     (forward-line (+ (meow-ghostel--scrollback-lines) (cdr ghostel--cursor-pos)))
@@ -204,9 +202,9 @@ No window showing the buffer counts as following."
 
 (defun meow-ghostel--cursor-bol ()
   "Return the start of the terminal cursor's line, or nil."
-  (when ghostel--cursor-char-pos
+  (when-let* ((cursor (ghostel-cursor-point)))
     (save-excursion
-      (goto-char ghostel--cursor-char-pos)
+      (goto-char cursor)
       (line-beginning-position))))
 
 (defun meow-ghostel--around-redraw (orig-fn term &rest args)
@@ -215,7 +213,7 @@ ORIG-FN is the advised function, called with TERM and ARGS (FULL and
 FORCE-SYNC); its value is returned so callers can see whether rendering
 completed, and point moves only when it did.  Skipped in alt-screen."
   (if (and meow-ghostel-mode
-           (not (ghostel--alt-screen-p term)))
+           (not (ghostel-alt-screen-p)))
       (let* ((region-p (region-active-p))
              (saved-mark (and region-p (mark t)))
              ;; Sampled pre-render (window check included): only then does
@@ -229,7 +227,7 @@ completed, and point moves only when it did.  Skipped in alt-screen."
                           cursor-bol
                           (>= (point) cursor-bol)
                           (meow-ghostel--following-window-p)))
-             (tracked (and riding (= (point) ghostel--cursor-char-pos)))
+             (tracked (and riding (= (point) (ghostel-cursor-point))))
              (saved-rows (and riding (not tracked)
                               (count-lines cursor-bol (line-beginning-position))))
              (saved-col (and saved-rows (current-column)))
@@ -242,11 +240,11 @@ completed, and point moves only when it did.  Skipped in alt-screen."
         (when result
           (cond
            (tracked
-            (when ghostel--cursor-char-pos
-              (goto-char ghostel--cursor-char-pos)))
+            (when-let* ((cursor (ghostel-cursor-point)))
+              (goto-char cursor)))
            (saved-col
-            (when ghostel--cursor-char-pos
-              (goto-char ghostel--cursor-char-pos)
+            (when-let* ((cursor (ghostel-cursor-point)))
+              (goto-char cursor)
               (forward-line saved-rows)
               ;; The buffer ends in an empty line below the last row.
               (when (and (eobp) (bolp))
@@ -276,8 +274,8 @@ with point off the cursor: returns t above the cursor's row and
   (and (not force)
        (meow-ghostel--active-p)
        (not (meow-insert-mode-p))
-       ghostel--cursor-char-pos
-       (/= (point) ghostel--cursor-char-pos)
+       (ghostel-cursor-point)
+       (/= (point) (ghostel-cursor-point))
        (if (< (point) (meow-ghostel--cursor-bol)) t 'keep-point)))
 
 (defun meow-ghostel--deactivate-repainted-region-p (&rest _)
@@ -380,16 +378,15 @@ see `ghostel--suggestion-p'."
   "Return the position just after typed input on the cursor row, or nil.
 Prefers the first `ghostel-input' region (OSC 133), else end-of-line minus
 padding; a trailing autosuggestion is excluded (boundary at the cursor)."
-  (when ghostel--cursor-char-pos
+  (when-let* ((cursor (ghostel-cursor-point)))
     (save-excursion
-      (goto-char ghostel--cursor-char-pos)
+      (goto-char cursor)
       (let* ((bol (line-beginning-position))
              (eol (line-end-position))
              (region-start (text-property-any bol eol 'ghostel-input t))
              (region-end (and region-start
                               (next-single-property-change
-                               region-start 'ghostel-input nil eol)))
-             (cursor ghostel--cursor-char-pos))
+                               region-start 'ghostel-input nil eol))))
         (cond
          ((and region-end (< cursor region-end)
                (meow-ghostel--suggestion-p cursor region-end))
@@ -411,14 +408,15 @@ collapsing the range — vterm's behaviour for shells without prompt tracking.
 A prompt that ends at the cursor counts as unrecognized too: a shell that
 marks its prompt but not its input (fish before 4.3) leaves typed text
 marked as prompt, so there the prompt ends at the cursor on every row."
-  (let ((s (ghostel-input-start-point)))
-    (and s ghostel--cursor-char-pos (< s ghostel--cursor-char-pos) s)))
+  (let ((s (ghostel-input-start-point))
+        (cursor (ghostel-cursor-point)))
+    (and s cursor (< s cursor) s)))
 
 (defun meow-ghostel--cursor-left-limit ()
   "Return the input start the terminal cursor cannot move left of, or nil.
 A prompt ending at the cursor counts only when `ghostel-prompt-regexp' ends
 there too: a shell that sends OSC 133 A without B marks typed text as prompt."
-  (when-let* ((cursor ghostel--cursor-char-pos)
+  (when-let* ((cursor (ghostel-cursor-point))
               (start (ghostel-input-start-point))
               ((or (< start cursor)
                    (eql cursor (ghostel--regex-prompt-end cursor)))))
@@ -519,14 +517,15 @@ mode.  Returns non-nil when it ran.
 Both ends of the horizontal move are measured with
 `meow-ghostel--cell-column'."
   (when (and ghostel--term ghostel--cursor-pos)
-    (let* ((start-col (if ghostel--cursor-char-pos
-                          (meow-ghostel--cell-column ghostel--cursor-char-pos)
+    (let* ((cursor (ghostel-cursor-point))
+           (start-col (if cursor
+                          (meow-ghostel--cell-column cursor)
                         (car ghostel--cursor-pos)))
            (start-row-vp (cdr ghostel--cursor-pos))
            (target-row-vp (or (ghostel--viewport-row-at pos) start-row-vp))
            (dy (- target-row-vp start-row-vp)))
-      (when (and (zerop dy) ghostel--cursor-char-pos)
-        (if (> pos ghostel--cursor-char-pos)
+      (when (and (zerop dy) cursor)
+        (if (> pos cursor)
             ;; At end-of-input a right arrow accepts the greyed suggestion.
             ;; `input-end' excludes it, so stopping there never accepts.
             (setq pos (min pos (or (meow-ghostel--input-end) pos)))
@@ -585,20 +584,20 @@ The fallback is dispatched through `command-remapping'."
 
 (defun meow-ghostel-next-line (&optional count)
   "Move COUNT lines down, but not past the terminal cursor's row.
+COUNT defaults to 1.
 Installed as the buffer-local `meow--kbd-forward-line' target."
   (interactive "p")
+  (setq count (or count 1))
+  ;; Count as `next-line', so the next vertical motion keeps the goal column.
+  (setq this-command 'next-line)
   (if (not (meow-ghostel--active-p))
-      (with-suppressed-warnings ((interactive-only next-line))
-        (next-line count))
+      (line-move count)
     (let ((cursor-line (and ghostel--cursor-pos
                             (save-excursion
                               (meow-ghostel--reset-cursor-point)
                               (1- (line-number-at-pos (point) t)))))
           (col (current-column)))
-      (condition-case _err
-          (with-suppressed-warnings ((interactive-only next-line))
-            (next-line count))
-        ((beginning-of-buffer end-of-buffer) nil))
+      (line-move count t)
       (when (and cursor-line
                  (> (1- (line-number-at-pos (point) t)) cursor-line))
         (goto-char (point-min))
@@ -652,7 +651,7 @@ Installed as the buffer-local `meow--kbd-back-to-indentation' target."
        ;; No selection: honor `meow-use-cursor-position-hack' (advance one
        ;; cell like vim's `a'), but never onto RPROMPT padding and never
        ;; past input-end, where a right arrow accepts a suggestion.
-       ((and meow-use-cursor-position-hack (< (point) (point-max)))
+       ((and meow-use-cursor-position-hack (not (eobp)))
         (let* ((cur (ghostel-cursor-point))
                (target
                 (if (and cur (>= (point) cur)
@@ -994,7 +993,7 @@ In line mode the selection is limited to the input."
   (interactive)
   (if (not (meow-ghostel--active-p))
       (call-interactively #'meow-replace-char)
-    (when (< (point) (point-max))
+    (unless (eobp)
       (when-let* ((s (let ((select-enable-clipboard meow-use-clipboard))
                        (string-trim-right (current-kill 0 t) "\n"))))
         (meow-ghostel-replace-input-region (point) (1+ (point)) s)))))
@@ -1090,7 +1089,7 @@ Valid values: `auto', `terminal', `meow'.")
 
 (defun meow-ghostel-escape ()
   "Dispatch insert-state ESC based on `meow-ghostel--escape-mode'.
-Terminal-bound ESC runs through `ghostel--on-user-input'; otherwise
+Terminal-bound ESC is sent with `ghostel-send-key'; otherwise
 `meow-insert-exit' runs (called directly, so no remap recursion)."
   (interactive)
   (let* ((mode meow-ghostel--escape-mode)
@@ -1098,9 +1097,7 @@ Terminal-bound ESC runs through `ghostel--on-user-input'; otherwise
                           (and (eq mode 'auto)
                                (ghostel-alt-screen-p)))))
     (if to-terminal
-        (progn
-          (ghostel--on-user-input)
-          (ghostel--send-encoded "escape" ""))
+        (ghostel-send-key "escape")
       (meow-insert-exit))))
 
 (defun meow-ghostel-toggle-send-escape (&optional arg)

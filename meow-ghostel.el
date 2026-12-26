@@ -58,6 +58,7 @@
 (require 'ghostel)
 
 (defvar meow-ghostel-mode)
+(defvar meow--insert-activate-mark)     ; not in meow 1.5.0
 
 
 ;; Customization
@@ -333,6 +334,28 @@ Insert entry first leaves copy or Emacs mode."
         (if (equal erow trow)
             (meow-ghostel-goto-input-position (point))
           (meow-ghostel--reset-cursor-point))))))
+
+(defun meow-ghostel--insert-pos-stale-p ()
+  "Return non-nil when `meow--insert-pos' is outside the current input.
+Outside line mode the input ends at a line break that is not a soft wrap."
+  (if (meow-ghostel--line-mode-active-p)
+      (not (<= ghostel--line-input-start
+               meow--insert-pos
+               ghostel--line-input-end))
+    (let ((end (max (point) meow--insert-pos))
+          (stale nil))
+      (save-excursion
+        (goto-char (min (point) meow--insert-pos))
+        (while (and (not stale) (search-forward "\n" end t))
+          (setq stale (not (get-text-property (1- (point)) 'ghostel-wrap)))))
+      stale)))
+
+(defun meow-ghostel--cancel-stale-selection ()
+  "Cancel meow's selection of typed text when it leaves the current input.
+On `meow-insert-exit-hook'; otherwise the selection would span the output
+of the commands run since `meow--insert-pos'."
+  (when (and meow--insert-pos (meow-ghostel--insert-pos-stale-p))
+    (meow--cancel-selection)))
 
 (defun meow-ghostel--readonly-enter ()
   "Leave insert state so motion keys browse the read-only buffer.
@@ -616,6 +639,15 @@ Installed as the buffer-local `meow--kbd-back-to-indentation' target."
 
 ;; Insert / Append / Open
 
+(defun meow-ghostel--switch-to-insert (select)
+  "Switch to insert state.
+Non-nil SELECT makes leaving it select the text typed from point, as
+meow's `meow-select-on-*' options ask for."
+  (meow--switch-state 'insert)
+  (when select
+    (setq-local meow--insert-pos (point)
+                meow--insert-activate-mark t)))
+
 (defun meow-ghostel-insert ()
   "Enter insert state at the selection start, driving the shell cursor."
   (interactive)
@@ -629,8 +661,7 @@ Installed as the buffer-local `meow--kbd-back-to-indentation' target."
           (meow-ghostel-goto-input-position target))
       (when-let* ((target (ghostel-input-start-point)))
         (meow-ghostel-goto-input-position target)))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point))))
+    (meow-ghostel--switch-to-insert meow-select-on-insert)))
 
 (defun meow-ghostel-append ()
   "Enter insert state at the selection end, driving the shell cursor."
@@ -666,8 +697,7 @@ Installed as the buffer-local `meow--kbd-back-to-indentation' target."
         (let ((input-end (meow-ghostel--input-end)))
           (meow-ghostel-goto-input-position
            (if input-end (min (point) input-end) (point)))))))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point))))
+    (meow-ghostel--switch-to-insert meow-select-on-append)))
 
 (defun meow-ghostel--open-below (fallback)
   "Enter insert state at the end of input; elsewhere run FALLBACK.
@@ -681,12 +711,10 @@ Copy and Emacs mode are left first; their RET binding sends it too."
     (meow--cancel-selection)
     (when-let* ((target (meow-ghostel--input-end)))
       (meow-ghostel-goto-input-position target))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point)))
+    (meow-ghostel--switch-to-insert (bound-and-true-p meow-select-on-open)))
    ((meow-ghostel--line-mode-active-p)
     (goto-char (marker-position ghostel--line-input-end))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point)))
+    (meow-ghostel--switch-to-insert (bound-and-true-p meow-select-on-open)))
    (t (call-interactively fallback))))
 
 (defun meow-ghostel-open-below ()
@@ -713,12 +741,10 @@ Copy and Emacs mode are left first."
     (meow--cancel-selection)
     (when-let* ((target (ghostel-input-start-point)))
       (meow-ghostel-goto-input-position target))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point)))
+    (meow-ghostel--switch-to-insert (bound-and-true-p meow-select-on-open)))
    ((meow-ghostel--line-mode-active-p)
     (goto-char (marker-position ghostel--line-input-start))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point)))
+    (meow-ghostel--switch-to-insert (bound-and-true-p meow-select-on-open)))
    (t (call-interactively fallback))))
 
 (defun meow-ghostel-open-above ()
@@ -922,8 +948,7 @@ In line mode the selection is limited to the input."
   (cond
    ((meow-ghostel--line-mode-active-p)
     (unless (meow-ghostel--line-mode-call #'meow-change)
-      (meow--switch-state 'insert)
-      (setq-local meow--insert-pos (point))))
+      (meow-ghostel--switch-to-insert meow-select-on-change)))
    ((not (meow-ghostel--active-p))
     (call-interactively #'meow-change))
    (t
@@ -934,8 +959,7 @@ In line mode the selection is limited to the input."
              (end (cdr clamped)))
         (meow--cancel-selection)
         (meow-ghostel-delete-input-region beg end)
-        (meow--switch-state 'insert)
-        (setq-local meow--insert-pos (point)))))))
+        (meow-ghostel--switch-to-insert meow-select-on-change))))))
 
 (defun meow-ghostel-change-char ()
   "Delete the character at point through the terminal, then insert state."
@@ -945,8 +969,7 @@ In line mode the selection is limited to the input."
     (when (meow-ghostel-goto-input-position (point))
       (ghostel--send-encoded "delete" "")
       (meow-ghostel--sync-render))
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point))))
+    (meow-ghostel--switch-to-insert meow-select-on-change)))
 
 (defun meow-ghostel-change-save ()
   "Kill the selection through the terminal, then enter insert state.
@@ -956,14 +979,12 @@ In line mode the selection is limited to the input."
    ((meow-ghostel--line-mode-active-p)
     (when (and (region-active-p)
                (not (meow-ghostel--line-mode-call #'meow-change-save)))
-      (meow--switch-state 'insert)
-      (setq-local meow--insert-pos (point))))
+      (meow-ghostel--switch-to-insert meow-select-on-change)))
    ((not (meow-ghostel--active-p))
     (call-interactively #'meow-change-save))
    ((region-active-p)
     (meow-ghostel-kill)
-    (meow--switch-state 'insert)
-    (setq-local meow--insert-pos (point)))))
+    (meow-ghostel--switch-to-insert meow-select-on-change))))
 
 
 ;; Replace
@@ -1288,6 +1309,8 @@ Enabling installs global advice while any buffer has the mode enabled."
                     meow--insert-function #'meow-ghostel--insert)
         (add-hook 'meow-insert-enter-hook
                   #'meow-ghostel--insert-enter nil t)
+        (add-hook 'meow-insert-exit-hook
+                  #'meow-ghostel--cancel-stale-selection nil t)
         ;; Let normal-state navigation roam point off the live cursor
         ;; without the per-redraw anchor snapping it back.  Late, so that
         ;; another function's full veto wins over `keep-point'.
@@ -1301,6 +1324,8 @@ Enabling installs global advice while any buffer has the mode enabled."
         (meow--update-cursor))
     (remove-hook 'meow-insert-enter-hook
                  #'meow-ghostel--insert-enter t)
+    (remove-hook 'meow-insert-exit-hook
+                 #'meow-ghostel--cancel-stale-selection t)
     (remove-hook 'ghostel-inhibit-anchor-functions
                  #'meow-ghostel--anchor-inhibit t)
     (remove-hook 'ghostel-readonly-enter-hook

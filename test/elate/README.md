@@ -61,6 +61,11 @@ output — so the shell/REPL itself proves the edit landed.
   window stays anchored; point above the row stays put. The `tui-*` groups drive
   `lib/inline-tui.sh`, an inline program with three static rows
   below its input row.
+- `matrix/meow-insert-exit.json` — what leaving insert state selects, on zsh: nothing
+  after `i`/`a`/`A`/`I`, the typed text after `c` or with `meow-select-on-insert`, also
+  when it wraps or, in line mode, holds a newline, and never the output of a command run
+  since, a full-screen program included.
+  meow 1.5.0 and master decide this differently, so drive it on both (`--set meow=`).
 - `matrix/meow-line-mode.json` — line mode under an app that draws a grey suggestion
   after the input, on zsh: a selection into the suggestion, kill-word at the input end,
   `x s` and `x c` edit only the input, leaving the read-only prompt and suggestion.
@@ -93,6 +98,8 @@ elate run --keep-going --format json test/elate/matrix/meow-repaint-zsh.json
 elate run --keep-going --format json test/elate/matrix/meow-tracking.json
 elate run --keep-going --format json test/elate/matrix/meow-line-mode.json
 elate run --keep-going --format json test/elate/matrix/meow-next-line.json
+for m in /path/to/meow-1.5.0 ~/.cache/meow; do
+  elate run --keep-going --format json --set "meow=$m" test/elate/matrix/meow-insert-exit.json; done
 for s in bash zsh fish nu; do
   elate run --keep-going --format json test/elate/matrix/meow-boundary-$s-ghostel.json; done
 ```

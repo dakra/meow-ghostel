@@ -1,0 +1,823 @@
+{
+  "name": "meow-ghostel-insert-exit",
+  "comment": "Leaving insert state selects the typed text only as meow's `meow-select-on-*' options ask for, and never the output of a command run since. meow 1.5.0 and master decide this differently: drive it on both with --set meow=<checkout>. Driven on zsh.",
+  "session": {
+    "ui": "tty",
+    "size": "60x30",
+    "config": "minimal",
+    "eval": [
+      "(load \"/Users/daniel/src/dakra/meow-ghostel/test/elate/lib/meow-ghostel-setup.el\")",
+      "(setq ghostel-shell \"/bin/zsh\")"
+    ],
+    "env": {
+      "ELATE_MEOW_DIR": "{{meow}}",
+      "ELATE_GHOSTEL_DIR": "/Users/daniel/.emacs.d/lib/ghostel"
+    }
+  },
+  "steps": [
+    {
+      "eval": "(ghostel)"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 1.0,
+      "timeout": 15.0
+    },
+    {
+      "group": "prompt",
+      "comment": "short prompt; the first ESC after starting in insert state"
+    },
+    {
+      "type": "PROMPT='> '; RPROMPT=''"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 10.0
+    },
+    {
+      "type": "echo x01"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^x01$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "i-run",
+      "comment": "insert, run a command, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo insert"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^insert$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "a-run",
+      "comment": "append, run a command, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "a"
+    },
+    {
+      "type": "echo append"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^append$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "A-run",
+      "comment": "open-below, run a command, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "A"
+    },
+    {
+      "type": "echo open-below"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^open-below$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "I-run",
+      "comment": "open-above, run a command, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "I"
+    },
+    {
+      "type": "echo open-above"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^open-above$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "i-type",
+      "comment": "insert, type, ESC: nothing is selected, so i continues where typing stopped"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo foo"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "X"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^fooX$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "group": "c-type",
+      "comment": "change a word, ESC: the new word is selected (`meow-select-on-change')"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "new"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (region-active-p) (equal (ghostel--filter-soft-wraps (buffer-substring (region-beginning) (region-end))) \"new\"))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "keys": "s"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "killed"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^killed$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "group": "c-wrap",
+      "comment": "the new text wraps onto further rows and is selected whole"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (region-active-p) (equal (ghostel--filter-soft-wraps (buffer-substring (region-beginning) (region-end))) (make-string 100 ?w)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "keys": "C-a C-k"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "group": "c-run",
+      "comment": "change a word, run the command, ESC: its output is not selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "changed"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^changed$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "c-clear",
+      "comment": "change, then clear the screen and scrollback, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "printf '\\033[H\\033[2J\\033[3J'"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 10.0
+    },
+    {
+      "assert": {
+        "eval": "(= 1 (line-number-at-pos (ghostel-cursor-point)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "insert-option",
+      "comment": "with `meow-select-on-insert', insert selects the typed text but no output"
+    },
+    {
+      "eval": "(setq-local meow-select-on-insert t)"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "echo opt"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (region-active-p) (equal (ghostel--filter-soft-wraps (buffer-substring (region-beginning) (region-end))) \"echo opt\"))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "keys": "C-a C-k"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "echo opt"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^opt$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "eval": "(kill-local-variable 'meow-select-on-insert)"
+    },
+    {
+      "group": "copy-mode",
+      "comment": "insert from copy mode with `meow-select-on-insert', run a command, ESC: nothing is selected"
+    },
+    {
+      "eval": "(setq-local meow-select-on-insert t)"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "C-c C-t"
+    },
+    {
+      "wait": "until",
+      "pred": "(eq ghostel--input-mode 'copy)",
+      "buffer": "*ghostel*",
+      "timeout": 8
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "assert": {
+        "eval": "(and (eq ghostel--input-mode 'semi-char) (meow-insert-mode-p))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "type": "echo copied"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^copied$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "eval": "(kill-local-variable 'meow-select-on-insert)"
+    },
+    {
+      "group": "alt-screen",
+      "comment": "change, run a full-screen program and quit it, ESC: nothing is selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "less /etc/shells"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "until",
+      "pred": "(ghostel-alt-screen-p)",
+      "buffer": "*ghostel*",
+      "timeout": 8
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "q"
+    },
+    {
+      "wait": "until",
+      "pred": "(not (ghostel-alt-screen-p))",
+      "buffer": "*ghostel*",
+      "timeout": 8
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "lisp-exit",
+      "comment": "change, run the command, leave insert state from Lisp: its output is not selected"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "type": "old"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "type": "echo lisp"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^lisp$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "eval": "(meow-insert-exit)"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "group": "line-mode",
+      "comment": "line mode: a change is selected across a newline in the input, not once sent"
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (meow--switch-state 'normal) (goto-char (ghostel-cursor-point)))"
+    },
+    {
+      "keys": "i"
+    },
+    {
+      "keys": "C-c C-l"
+    },
+    {
+      "wait": "until",
+      "pred": "(eq ghostel--input-mode 'line)",
+      "buffer": "*ghostel*",
+      "timeout": 5
+    },
+    {
+      "type": "echo old"
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "type": "one"
+    },
+    {
+      "eval": "(ghostel-line-mode-newline)"
+    },
+    {
+      "type": "echo two"
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (region-active-p) (equal (ghostel--filter-soft-wraps (buffer-substring (region-beginning) (region-end))) \"one\\necho two\"))",
+        "buffer": "*ghostel*"
+      }
+    },
+    {
+      "eval": "(progn (meow--cancel-selection) (goto-char ghostel--line-input-end))"
+    },
+    {
+      "keys": "b c"
+    },
+    {
+      "type": "sent"
+    },
+    {
+      "keys": "RET"
+    },
+    {
+      "wait": "text",
+      "pattern": "^sent$",
+      "timeout": 8.0
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.4,
+      "timeout": 10.0
+    },
+    {
+      "keys": "<escape>"
+    },
+    {
+      "assert": {
+        "eval": "(and (meow-normal-mode-p) (not (region-active-p)))",
+        "buffer": "*ghostel*"
+      }
+    }
+  ]
+}

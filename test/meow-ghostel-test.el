@@ -281,6 +281,8 @@ user navigated to."
    (meow-ghostel-mode -1)
    (should-not meow-ghostel-mode)
    (should-not (memq 'meow-ghostel--insert-enter meow-insert-enter-hook))
+   (should-not (memq 'meow-ghostel--cancel-stale-selection
+                     meow-insert-exit-hook))
    (should-not (memq 'meow-ghostel--anchor-inhibit
                      ghostel-inhibit-anchor-functions))
    (dolist (override meow-ghostel--kbd-overrides)
@@ -2591,6 +2593,147 @@ buffer: the read-only text after the input is not deleted."
             (should (eq meow-ghostel-escape meow-ghostel--escape-mode))))
       (when (buffer-live-p a) (kill-buffer a))
       (when (buffer-live-p b) (kill-buffer b)))))
+
+;; -----------------------------------------------------------------------
+;; Test: selecting the typed text on leaving insert state
+;; -----------------------------------------------------------------------
+
+(defun meow-ghostel-test--type (text)
+  "Insert TEXT at the end of the buffer as echoed input; move point after it."
+  (goto-char (point-max))
+  (meow-ghostel-test--insert text)
+  (setq ghostel--cursor-char-pos (point)))
+
+(defmacro meow-ghostel-test--with-insert-options (options &rest body)
+  "Run BODY with only the `meow-select-on-*' OPTIONS enabled.
+PTY keys are discarded."
+  (declare (indent 1) (debug t))
+  `(cl-letf (((symbol-function 'ghostel--send-encoded) #'ignore)
+             ((symbol-function 'meow-ghostel--sync-render) #'ignore))
+     (cl-progv '(meow-select-on-insert meow-select-on-append
+                 meow-select-on-open meow-select-on-change)
+         (mapcar (lambda (o) (and (memq o ,options) t))
+                 '(insert append open change))
+       ,@body)))
+
+(defun meow-ghostel-test--check-insert-exit-selection (command option setup)
+  "Check that leaving insert state after COMMAND selects as OPTION says.
+SETUP is called first.  OPTION is a `meow-select-on-*' suffix; with it off,
+all the others are on."
+  (let ((all '(insert append open change)))
+    (dolist (on (if (and (eq option 'open) (not (boundp 'meow-select-on-open)))
+                    '(nil)
+                  '(nil t)))
+      (ert-info ((format "%s, %s %s" command option on))
+        (funcall setup
+                 (lambda ()
+                   (meow-ghostel-test--with-insert-options
+                       (if on (list option) (remq option all))
+                     (funcall command)
+                     (let ((start (point)))
+                       (meow-ghostel-test--type "new")
+                       (meow-ghostel-escape)
+                       (should (meow-normal-mode-p))
+                       (if (not on)
+                           (should-not (region-active-p))
+                         (should (region-active-p))
+                         (should (= start (region-beginning)))
+                         (should (= (point) (region-end))))))))))))
+
+(ert-deftest meow-ghostel-test-insert-exit-selects-only-as-configured ()
+  "Leaving insert state selects the typed text only when the option of the
+command that entered it is on, whatever the other options are."
+  (dolist (case '((meow-ghostel-insert insert)
+                  (meow-ghostel-append append)
+                  (meow-ghostel-open-below open)
+                  (meow-ghostel-open-above open)
+                  (meow-ghostel-change-char change)
+                  (meow-ghostel-change change)
+                  (meow-ghostel-change-save change)))
+    (meow-ghostel-test--check-insert-exit-selection
+     (car case) (cadr case)
+     (lambda (check)
+       (meow-ghostel-test--with-input-fixture "$ " "ab"
+         (when (memq (car case) '(meow-ghostel-change meow-ghostel-change-save))
+           (push-mark 3 t t))
+         (funcall check))))))
+
+(ert-deftest meow-ghostel-test-line-mode-insert-exit-selects-as-configured ()
+  "In line mode the open commands, and changes the clamp empties, select
+the typed text on leaving insert state as their options say."
+  (dolist (case '((meow-ghostel-open-below open)
+                  (meow-ghostel-open-above open)
+                  (meow-ghostel-change change)
+                  (meow-ghostel-change-save change)))
+    (meow-ghostel-test--check-insert-exit-selection
+     (car case) (cadr case)
+     (lambda (check)
+       (meow-ghostel-test--with-line-mode "$ hi" 3 5
+         (meow--switch-state 'normal)
+         (if (eq (cadr case) 'open)
+             (funcall check)
+           ;; A selection right after the input, which the clamp empties.
+           (meow-ghostel-test--insert " suggest")
+           (set-marker ghostel--line-input-end 5)
+           (meow-ghostel-test--select
+            (meow--make-selection '(expand . char) 5 (point-max)))
+           (cl-letf (((symbol-function 'meow-ghostel-test--type)
+                      (lambda (text) (meow-ghostel-test--insert text))))
+             (funcall check))))))))
+
+(ert-deftest meow-ghostel-test-insert-exit-after-submit-selects-nothing ()
+  "A command run since entering insert state leaves nothing to select,
+however insert state is left."
+  (dolist (exit '(meow-ghostel-escape
+                  meow-insert-exit
+                  (lambda () (meow--switch-state 'keypad))))
+    (meow-ghostel-test--with-input-fixture "$ " ""
+      (meow-ghostel-test--with-insert-options '(change)
+        (meow-ghostel-change-char)
+        (meow-ghostel-test--type "ls\nfile\n$ ")
+        (funcall exit)
+        (should-not (meow-insert-mode-p))
+        (should-not (region-active-p))
+        (should (= (point) (point-max)))))))
+
+(ert-deftest meow-ghostel-test-insert-exit-stale-position-below-point ()
+  "An insert position left below the input by a cleared screen is dropped."
+  (dolist (pos '(8 100))
+    (meow-ghostel-test--with-input-fixture "$ " ""
+      (meow-ghostel-test--with-insert-options '(change)
+        (meow-ghostel-change-char)
+        (save-excursion (meow-ghostel-test--insert "\n\n\n\n\n\n"))
+        (setq-local meow--insert-pos pos)
+        (meow-ghostel-escape)
+        (should-not (region-active-p))))))
+
+(ert-deftest meow-ghostel-test-insert-exit-selects-across-soft-wrap ()
+  "Typed text that wrapped onto further rows is selected whole."
+  (meow-ghostel-test--with-input-fixture "$ " ""
+    (meow-ghostel-test--with-insert-options '(change)
+      (meow-ghostel-change-char)
+      (meow-ghostel-test--type
+       (concat "aaa" (propertize "\n" 'ghostel-wrap t)
+               "bbb" (propertize "\n" 'ghostel-wrap t) "cc"))
+      (meow-ghostel-escape)
+      (should (region-active-p))
+      (should (= 3 (region-beginning)))
+      (should (= (point-max) (region-end))))))
+
+(ert-deftest meow-ghostel-test-line-mode-insert-exit-selects-within-input ()
+  "In line mode the typed text is selected when it lies within the input.
+The input may hold newlines; text before its start was submitted."
+  (dolist (case '((3 t) (11 nil)))
+    (meow-ghostel-test--with-line-mode "$ one\ntwo\n$ x" 3 14
+      (set-marker ghostel--line-input-start (car case))
+      (meow-ghostel-test--with-insert-options '(change)
+        (cl-letf (((symbol-function 'meow-ghostel--insert-enter) #'ignore))
+          (meow--switch-state 'insert))
+        (setq-local meow--insert-pos 4
+                    meow--insert-activate-mark t)
+        (goto-char (point-max))
+        (meow-ghostel-escape)
+        (should (eq (cadr case) (region-active-p)))))))
 
 ;; -----------------------------------------------------------------------
 ;; Test: native module end-to-end

@@ -132,6 +132,9 @@ non-gating).
 - Each semantic `keys` step runs as its own keyboard macro, which starts with
   `last-command` nil, so a step can't see the previous step's command. Steps that depend
   on `last-command` (the goal column of successive line moves) use `"delivery": "raw"`.
+- An `<escape>` right after a `type` step can arrive before the shell has echoed the
+  text, and the edit then acts on a stale row. Put a `"wait": "idle"` step between them.
+- nu pads its output lines with spaces, so `wait` patterns that run on nu end in ` *$`.
 - Repeated `meow-back-word` REPLACES the selection (it does not expand), so
   "kill two words" is two successive `b s` kills.
 - The boundary suites' autosuggestion cells are the load-bearing ones: the

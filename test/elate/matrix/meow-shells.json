@@ -56,7 +56,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m01ok$",
+      "pattern": "^m01ok *$",
       "timeout": 8.0
     },
     {
@@ -65,6 +65,11 @@
     },
     {
       "type": "{{echo}} m02"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> A"
@@ -77,7 +82,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m02-ok$",
+      "pattern": "^m02-ok *$",
       "timeout": 8.0
     },
     {
@@ -86,6 +91,11 @@
     },
     {
       "type": "m03ok"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> I"
@@ -98,7 +108,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m03ok$",
+      "pattern": "^m03ok *$",
       "timeout": 8.0
     },
     {
@@ -107,6 +117,11 @@
     },
     {
       "type": "m31ok"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> x i"
@@ -122,7 +137,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m31ok$",
+      "pattern": "^m31ok *$",
       "timeout": 8.0
     },
     {
@@ -131,6 +146,11 @@
     },
     {
       "type": "{{echo}} m04okZ"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> D"
@@ -143,7 +163,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m04ok$",
+      "pattern": "^m04ok *$",
       "timeout": 8.0
     },
     {
@@ -152,6 +172,11 @@
     },
     {
       "type": "{{echo}} m05okZ"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> h d"
@@ -164,7 +189,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m05ok$",
+      "pattern": "^m05ok *$",
       "timeout": 8.0
     },
     {
@@ -173,6 +198,11 @@
     },
     {
       "type": "{{echo}} m06ok DELME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b s"
@@ -185,7 +215,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m06ok$",
+      "pattern": "^m06ok *$",
       "timeout": 8.0
     },
     {
@@ -194,6 +224,11 @@
     },
     {
       "type": "{{echo}} m07ok aa bb"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b s b s"
@@ -206,7 +241,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m07ok$",
+      "pattern": "^m07ok *$",
       "timeout": 8.0
     },
     {
@@ -215,6 +250,11 @@
     },
     {
       "type": "{{echo}} BAD"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b c"
@@ -227,7 +267,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m08ok$",
+      "pattern": "^m08ok *$",
       "timeout": 8.0
     },
     {
@@ -236,6 +276,11 @@
     },
     {
       "type": "{{echo}} NOPE_dd"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> x s"
@@ -251,7 +296,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m09ok$",
+      "pattern": "^m09ok *$",
       "timeout": 8.0
     },
     {
@@ -260,6 +305,11 @@
     },
     {
       "type": "{{echo}} NOPE_cc"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> x c"
@@ -272,7 +322,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m10ok$",
+      "pattern": "^m10ok *$",
       "timeout": 8.0
     },
     {
@@ -281,6 +331,11 @@
     },
     {
       "type": "{{echo}} m11ok KILLME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b g s"
@@ -293,7 +348,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m11ok$",
+      "pattern": "^m11ok *$",
       "timeout": 8.0
     },
     {
@@ -302,6 +357,11 @@
     },
     {
       "type": "{{echo}} m20ok DELME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> S"
@@ -314,7 +374,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m20ok$",
+      "pattern": "^m20ok *$",
       "timeout": 8.0
     },
     {
@@ -323,6 +383,11 @@
     },
     {
       "type": "{{echo}} m21ok DELME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b C"
@@ -335,7 +400,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m21ok$",
+      "pattern": "^m21ok *$",
       "timeout": 8.0
     },
     {
@@ -344,6 +409,11 @@
     },
     {
       "type": "{{echo}} m22ok DEL-ME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> V"
@@ -356,7 +426,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m22ok$",
+      "pattern": "^m22ok *$",
       "timeout": 8.0
     },
     {
@@ -365,6 +435,11 @@
     },
     {
       "type": "{{echo}} m23ok DEL-ME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> B T"
@@ -377,7 +452,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m23ok$",
+      "pattern": "^m23ok *$",
       "timeout": 8.0
     },
     {
@@ -386,6 +461,11 @@
     },
     {
       "type": "{{echo}} m24"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> M"
@@ -398,7 +478,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m24-ok$",
+      "pattern": "^m24-ok *$",
       "timeout": 8.0
     },
     {
@@ -407,6 +487,11 @@
     },
     {
       "type": "m25ok"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> N"
@@ -419,7 +504,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m25ok$",
+      "pattern": "^m25ok *$",
       "timeout": 8.0
     },
     {
@@ -430,6 +515,11 @@
       "type": "{{echo}} dup"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> b y"
     },
     {
@@ -437,6 +527,11 @@
     },
     {
       "type": " BAD"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b r"
@@ -449,7 +544,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^dup dup$",
+      "pattern": "^dup dup *$",
       "timeout": 8.0
     },
     {
@@ -460,6 +555,11 @@
       "type": "{{echo}} dup2"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> b y"
     },
     {
@@ -467,6 +567,11 @@
     },
     {
       "type": " "
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> p"
@@ -479,7 +584,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^dup2 dup2$",
+      "pattern": "^dup2 dup2 *$",
       "timeout": 8.0
     },
     {
@@ -488,6 +593,11 @@
     },
     {
       "type": "{{echo}} a/BAD/c.txt"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b b b w c"
@@ -500,7 +610,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^a/m27ok/c.txt$",
+      "pattern": "^a/m27ok/c.txt *$",
       "timeout": 8.0
     },
     {
@@ -509,6 +619,11 @@
     },
     {
       "type": "{{echo}} m28ok/DELME"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b s"
@@ -521,7 +636,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m28ok/$",
+      "pattern": "^m28ok/ *$",
       "timeout": 8.0
     },
     {
@@ -530,6 +645,11 @@
     },
     {
       "type": "{{echo}} BAD/BAD.BAD"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> B c"
@@ -542,7 +662,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m29ok$",
+      "pattern": "^m29ok *$",
       "timeout": 8.0
     },
     {
@@ -561,6 +681,11 @@
       "type": "{{echo}} keep BAD/BAD.BAD"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> b c"
     },
     {
@@ -571,7 +696,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^keep m30ok$",
+      "pattern": "^keep m30ok *$",
       "timeout": 8.0
     },
     {
@@ -590,6 +715,11 @@
       "type": "{{echo}} m14okX"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> D"
     },
     {
@@ -603,7 +733,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^m14okX$",
+      "pattern": "^m14okX *$",
       "timeout": 8.0,
       "expect": "{{u_expect}}",
       "reason": "nu/reedline does not bind C-_ (readline/zle undo) that meow-ghostel-undo sends"
@@ -626,7 +756,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^kpok$",
+      "pattern": "^kpok *$",
       "timeout": 8.0
     },
     {
@@ -647,7 +777,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^good$",
+      "pattern": "^good *$",
       "timeout": 8.0
     },
     {
@@ -671,7 +801,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^cuok$",
+      "pattern": "^cuok *$",
       "timeout": 8.0
     },
     {
@@ -695,7 +825,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^world$",
+      "pattern": "^world *$",
       "timeout": 8.0
     }
   ]

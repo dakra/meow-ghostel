@@ -61,7 +61,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^sane01$",
+      "pattern": "^sane01 *$",
       "timeout": 8.0
     },
     {
@@ -76,7 +76,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^hello world$",
+      "pattern": "^hello world *$",
       "timeout": 8.0
     },
     {
@@ -101,7 +101,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^helloX$",
+      "pattern": "^helloX *$",
       "timeout": 8.0
     },
     {
@@ -116,7 +116,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^hello world$",
+      "pattern": "^hello world *$",
       "timeout": 8.0
     },
     {
@@ -141,7 +141,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^helloX$",
+      "pattern": "^helloX *$",
       "timeout": 8.0
     },
     {
@@ -167,6 +167,11 @@
       "type": "e hi"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> A"
     },
     {
@@ -177,7 +182,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^hiX$",
+      "pattern": "^hiX *$",
       "timeout": 8.0
     },
     {
@@ -186,6 +191,11 @@
     },
     {
       "type": "e hi"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> x s"
@@ -201,7 +211,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^ok$",
+      "pattern": "^ok *$",
       "timeout": 8.0
     },
     {
@@ -227,6 +237,11 @@
       "type": "e foo bar"
     },
     {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
+    },
+    {
       "keys": "<escape> b s"
     },
     {
@@ -237,7 +252,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^foo$",
+      "pattern": "^foo *$",
       "timeout": 8.0
     },
     {
@@ -246,6 +261,11 @@
     },
     {
       "type": "e foo bar"
+    },
+    {
+      "wait": "idle",
+      "min_idle": 0.5,
+      "timeout": 5.0
     },
     {
       "keys": "<escape> b c"
@@ -258,7 +278,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^foo baz$",
+      "pattern": "^foo baz *$",
       "timeout": 8.0
     },
     {
@@ -279,7 +299,7 @@
     },
     {
       "wait": "text",
-      "pattern": "^mlB$",
+      "pattern": "^mlB *$",
       "timeout": 8.0
     }
   ]
